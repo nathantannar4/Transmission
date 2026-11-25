@@ -777,29 +777,10 @@ open class InteractivePresentationController: PresentationController, UIGestureR
 
     open func gestureRecognizer(
         _ gestureRecognizer: UIGestureRecognizer,
-        shouldRequireFailureOf otherGestureRecognizer: UIGestureRecognizer
-    ) -> Bool {
-        guard gestureRecognizer == panGesture else { return false }
-        if otherGestureRecognizer.isSwiftUIGestureRecognizer, otherGestureRecognizer.state != .began {
-            return !otherGestureRecognizer.isSwiftSimultaneousUIResponderGestureRecognizer
-        }
-        let isSimultaneousWithTransition = otherGestureRecognizer
-            .isSimultaneousWithTransition(horizontal: !edges.intersection(.horizontal).isEmpty, vertical: !edges.intersection(.vertical).isEmpty)
-        if !isSimultaneousWithTransition {
-            return true
-        }
-        if otherGestureRecognizer is UIScreenEdgePanGestureRecognizer {
-            return true
-        }
-        return false
-    }
-
-    open func gestureRecognizer(
-        _ gestureRecognizer: UIGestureRecognizer,
         shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
     ) -> Bool {
         guard gestureRecognizer == panGesture else { return false }
-        if otherGestureRecognizer.isZoomDismissPanGesture {
+        if otherGestureRecognizer.isZoomDismissGesture {
             return false
         }
         if trackingScrollView == nil,
@@ -835,6 +816,51 @@ open class InteractivePresentationController: PresentationController, UIGestureR
             return true
         }
         return trackingScrollView != nil
+    }
+
+    open func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer,
+        shouldRequireFailureOf otherGestureRecognizer: UIGestureRecognizer
+    ) -> Bool {
+        // Return true means gestureRecognizer will fail if otherGestureRecognizer succeeds
+        guard gestureRecognizer == panGesture else { return false }
+        if otherGestureRecognizer is UIScreenEdgePanGestureRecognizer || otherGestureRecognizer is UILongPressGestureRecognizer {
+            return true
+        }
+        if otherGestureRecognizer.isSwiftUIGestureRecognizer {
+            if otherGestureRecognizer.state != .began, !otherGestureRecognizer.isSwiftSimultaneousUIResponderGestureRecognizer {
+                return false
+            }
+            return true
+        }
+        // Pinch is excluded since it stays .possible with a single touch, which would block the pan
+        if otherGestureRecognizer.isZoomDismissPanGesture || otherGestureRecognizer.isZoomDismissEdgeGesture {
+            return true
+        }
+        if otherGestureRecognizer.isFlexInteractionGesture {
+            return false
+        }
+        if otherGestureRecognizer.isSystemGateGesture {
+            return true
+        }
+        let isSimultaneousWithTransition = otherGestureRecognizer
+            .isSimultaneousWithTransition(horizontal: !edges.intersection(.horizontal).isEmpty, vertical: !edges.intersection(.vertical).isEmpty)
+        if !isSimultaneousWithTransition {
+            return true
+        }
+        return false
+    }
+
+    open func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer,
+        shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer
+    ) -> Bool {
+        // Return true means otherGestureRecognizer will fail if gestureRecognizer succeeds
+        guard gestureRecognizer == panGesture else { return false }
+        if otherGestureRecognizer.isFlexInteractionGesture || otherGestureRecognizer.isSystemGateGesture {
+            return false
+        }
+        return false
     }
 }
 

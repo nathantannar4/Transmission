@@ -19,6 +19,10 @@ open class FullScreenPresentationController: DelegatedPresentationController {
         return true
     }
 
+    open override var presentationStyle: UIModalPresentationStyle {
+        .overFullScreen
+    }
+
     open var shouldAutoLayoutPresentedView: Bool {
         !presentedViewController.isBeingPresented && !presentedViewController.isBeingDismissed
     }

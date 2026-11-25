@@ -72,10 +72,10 @@ extension UIGestureRecognizer {
 
     private static let WKScrollView: AnyClass? = NSClassFromString("WKScrollView")
     var isWebViewPanGesture: Bool {
-        guard let view, let aClass = Self.WKScrollView else {
+        guard let scrollView = view as? UIScrollView, scrollView.isWebKitScrollView else {
             return false
         }
-        return view.isKind(of: aClass)
+        return true
     }
 
     var isMapViewGesture: Bool {
@@ -130,6 +130,29 @@ extension UIGestureRecognizer {
             return false
         }
         return container.debugDescription.contains("simultaneous")
+    }
+
+    private static let UISystemGestureGateGestureRecognizer: AnyClass? = NSClassFromString("_UISystemGestureGateGestureRecognizer")
+    var isSystemGateGesture: Bool {
+        guard let aClass = Self.UISystemGestureGateGestureRecognizer else {
+            return false
+        }
+        return isKind(of: aClass)
+    }
+
+    var isFlexInteractionGesture: Bool {
+        guard name == "com.apple.UIKit._UIFlexInteraction.Pan" else {
+            return false
+        }
+        return true
+    }
+
+    private static let UIRelationshipGestureRecognizer: AnyClass? = NSClassFromString("_UIRelationshipGestureRecognizer")
+    var isRelationshipGesture: Bool {
+        guard let aClass = Self.UIRelationshipGestureRecognizer else {
+            return false
+        }
+        return isKind(of: aClass)
     }
 
     var isSheetDismissPanGesture: Bool {

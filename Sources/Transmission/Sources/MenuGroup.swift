@@ -176,7 +176,11 @@ public struct MenuSize {
 
 @frozen
 @available(iOS 14.0, *)
-public struct MenuGroup<Content: MenuElement>: MenuElementRepresentable {
+public struct MenuGroup<
+    Header: View,
+    Content: MenuElement,
+    Footer: MenuElement
+>: MenuElementRepresentable {
 
     public typealias ID = MenuIdentifier
 
@@ -186,7 +190,38 @@ public struct MenuGroup<Content: MenuElement>: MenuElementRepresentable {
     public var size: MenuSize
     public var displayPreferences: MenuDisplayPreferences
     public var layoutProperties: MenuElementLayoutProperties
+    public var header: Header
     public var content: Content
+    public var footer: Footer
+
+    @usableFromInline
+    init(
+        id: ID?,
+        options: MenuOptions,
+        size: MenuSize,
+        displayPreferences: MenuDisplayPreferences,
+        order: MenuElementsOrder,
+        preferredAlignment: Alignment?,
+        label: LabelElement,
+        header: Header,
+        content: Content,
+        footer: Footer
+    ) {
+        self.label = label
+        self.id = id
+        self.options = options
+        self.size = size
+        self.displayPreferences = displayPreferences
+        self.layoutProperties = MenuElementLayoutProperties(
+            order: order,
+            preferredAlignment: preferredAlignment
+        )
+        self.header = header
+        self.content = content
+        self.footer = footer
+    }
+
+    // MARK: Label
 
     @inlinable
     public init(
@@ -198,18 +233,104 @@ public struct MenuGroup<Content: MenuElement>: MenuElementRepresentable {
         preferredAlignment: Alignment? = nil,
         @MenuBuilder content: () -> Content,
         @LabelElementBuilder label: () -> LabelElement
-    ) {
-        self.label = label()
-        self.id = id
-        self.options = options
-        self.size = size
-        self.displayPreferences = displayPreferences
-        self.layoutProperties = MenuElementLayoutProperties(
+    ) where Header == EmptyView, Footer == EmptyMenuElement {
+        self.init(
+            id: id,
+            options: options,
+            size: size,
+            displayPreferences: displayPreferences,
             order: order,
-            preferredAlignment: preferredAlignment
+            preferredAlignment: preferredAlignment,
+            label: label(),
+            header: EmptyView(),
+            content: content(),
+            footer: EmptyMenuElement()
         )
-        self.content = content()
     }
+
+    @available(iOS 16.0, *)
+    @inlinable
+    public init(
+        id: ID? = nil,
+        options: MenuOptions = [],
+        size: MenuSize = .automatic,
+        displayPreferences: MenuDisplayPreferences = MenuDisplayPreferences(),
+        order: MenuElementsOrder = .automatic,
+        preferredAlignment: Alignment? = nil,
+        @MenuBuilder content: () -> Content,
+        @LabelElementBuilder label: () -> LabelElement,
+        @ViewBuilder header: () -> Header
+    ) where Footer == EmptyMenuElement {
+        self.init(
+            id: id,
+            options: options,
+            size: size,
+            displayPreferences: displayPreferences,
+            order: order,
+            preferredAlignment: preferredAlignment,
+            label: label(),
+            header: header(),
+            content: content(),
+            footer: EmptyMenuElement()
+        )
+    }
+
+    @available(iOS 26.0, *)
+    @inlinable
+    public init(
+        id: ID? = nil,
+        options: MenuOptions = [],
+        size: MenuSize = .automatic,
+        displayPreferences: MenuDisplayPreferences = MenuDisplayPreferences(),
+        order: MenuElementsOrder = .automatic,
+        preferredAlignment: Alignment? = nil,
+        @MenuBuilder content: () -> Content,
+        @LabelElementBuilder label: () -> LabelElement,
+        @MenuBuilder footer: () -> Footer
+    ) where Header == EmptyView {
+        self.init(
+            id: id,
+            options: options,
+            size: size,
+            displayPreferences: displayPreferences,
+            order: order,
+            preferredAlignment: preferredAlignment,
+            label: label(),
+            header: EmptyView(),
+            content: content(),
+            footer: footer()
+        )
+    }
+
+    @available(iOS 26.0, *)
+    @inlinable
+    public init(
+        id: ID? = nil,
+        options: MenuOptions = [],
+        size: MenuSize = .automatic,
+        displayPreferences: MenuDisplayPreferences = MenuDisplayPreferences(),
+        order: MenuElementsOrder = .automatic,
+        preferredAlignment: Alignment? = nil,
+        @MenuBuilder content: () -> Content,
+        @LabelElementBuilder label: () -> LabelElement,
+        @ViewBuilder header: () -> Header,
+        @MenuBuilder footer: () -> Footer
+    ) {
+        self.init(
+            id: id,
+            options: options,
+            size: size,
+            displayPreferences: displayPreferences,
+            order: order,
+            preferredAlignment: preferredAlignment,
+            label: label(),
+            header: header(),
+            content: content(),
+            footer: footer()
+        )
+    }
+
+    // MARK: Inline
 
     @inlinable
     public init(
@@ -220,6 +341,85 @@ public struct MenuGroup<Content: MenuElement>: MenuElementRepresentable {
         order: MenuElementsOrder = .automatic,
         preferredAlignment: Alignment? = nil,
         @MenuBuilder content: () -> Content
+    ) where Header == EmptyView, Footer == EmptyMenuElement {
+        self.init(
+            id: id,
+            options: options,
+            size: size,
+            displayPreferences: displayPreferences,
+            order: order,
+            preferredAlignment: preferredAlignment,
+            label: LabelElement(),
+            header: EmptyView(),
+            content: content(),
+            footer: EmptyMenuElement()
+        )
+    }
+
+    @available(iOS 16.0, *)
+    @inlinable
+    public init(
+        id: ID? = nil,
+        options: MenuOptions = [.displayInline],
+        size: MenuSize = .automatic,
+        displayPreferences: MenuDisplayPreferences = MenuDisplayPreferences(),
+        order: MenuElementsOrder = .automatic,
+        preferredAlignment: Alignment? = nil,
+        @MenuBuilder content: () -> Content,
+        @ViewBuilder header: () -> Header
+    ) where Footer == EmptyMenuElement {
+        self.init(
+            id: id,
+            options: options,
+            size: size,
+            displayPreferences: displayPreferences,
+            order: order,
+            preferredAlignment: preferredAlignment,
+            label: LabelElement(),
+            header: header(),
+            content: content(),
+            footer: EmptyMenuElement()
+        )
+    }
+
+    @available(iOS 26.0, *)
+    @inlinable
+    public init(
+        id: ID? = nil,
+        options: MenuOptions = [.displayInline],
+        size: MenuSize = .automatic,
+        displayPreferences: MenuDisplayPreferences = MenuDisplayPreferences(),
+        order: MenuElementsOrder = .automatic,
+        preferredAlignment: Alignment? = nil,
+        @MenuBuilder content: () -> Content,
+        @MenuBuilder footer: () -> Footer
+    ) where Header == EmptyView {
+        self.init(
+            id: id,
+            options: options,
+            size: size,
+            displayPreferences: displayPreferences,
+            order: order,
+            preferredAlignment: preferredAlignment,
+            label: LabelElement(),
+            header: EmptyView(),
+            content: content(),
+            footer: footer()
+        )
+    }
+
+    @available(iOS 26.0, *)
+    @inlinable
+    public init(
+        id: ID? = nil,
+        options: MenuOptions = [.displayInline],
+        size: MenuSize = .automatic,
+        displayPreferences: MenuDisplayPreferences = MenuDisplayPreferences(),
+        order: MenuElementsOrder = .automatic,
+        preferredAlignment: Alignment? = nil,
+        @MenuBuilder content: () -> Content,
+        @ViewBuilder header: () -> Header,
+        @MenuBuilder footer: () -> Footer
     ) {
         self.init(
             id: id,
@@ -228,8 +428,10 @@ public struct MenuGroup<Content: MenuElement>: MenuElementRepresentable {
             displayPreferences: displayPreferences,
             order: order,
             preferredAlignment: preferredAlignment,
-            content: content,
-            label: { }
+            label: LabelElement(),
+            header: header(),
+            content: content(),
+            footer: footer()
         )
     }
 
@@ -269,6 +471,12 @@ public struct MenuGroup<Content: MenuElement>: MenuElementRepresentable {
         if #available(iOS 17.4, *) {
             menu.displayPreferences = displayPreferences.toUIKit()
         }
+        if #available(iOS 16.0, *) {
+            updateHeaderView(menu)
+        }
+        if #available(iOS 26.0, *) {
+            updateFooterElement(menu, context: context)
+        }
         return menu
     }
 
@@ -292,6 +500,36 @@ public struct MenuGroup<Content: MenuElement>: MenuElementRepresentable {
         var updated = element.children
         content._updateUIMenuElements(&updated, context: context)
         element = element.replacingChildren(updated) as! Menu
+
+        if #available(iOS 16.0, *) {
+            updateHeaderView(element)
+        }
+        if #available(iOS 26.0, *) {
+            updateFooterElement(element, context: context)
+        }
+    }
+
+    @available(iOS 16.0, *)
+    private func updateHeaderView(_ menu: Menu) {
+        if header.isEmptyView {
+            menu.headerView = nil
+        } else if let hostingView = menu.headerView as? HostingView<MenuElementViewBody<Header>> {
+            hostingView.content.content = header
+        } else {
+            menu.headerView = UIMenu.headerView(content: header)
+        }
+    }
+
+    @available(iOS 26.0, *)
+    private func updateFooterElement(_ menu: Menu, context: Context) {
+        if footer._makeMenuElementsCount() != 1 {
+            menu.pinnedFooterElement = nil
+        } else if var element = menu.pinnedFooterElement {
+            footer._updateUIMenuElement(&element, context: context)
+            menu.pinnedFooterElement = element
+        } else {
+            menu.pinnedFooterElement = footer._makeUIMenuElement(context: context)
+        }
     }
 
     public func _makeMenuElementsCount() -> Int {
@@ -347,45 +585,97 @@ struct MenuGroup_Previews: PreviewProvider {
         }
 
         var body: some View {
-            MenuSourceViewLink {
-                MenuGroup(options: .displayInline, size: .prefersSmall) {
-                    options
-                } label: {
-                    Text("Options")
-                }
-
-                MenuGroup(options: .displayInline, size: .prefersMedium) {
-                    options
-                } label: {
-                    Text("Options")
-                }
-
-                MenuGroup(options: .displayInline, size: .prefersLarge) {
-                    options
-                } label: {
-                    Text("Options")
-                }
-
-                MenuGroup {
-                    MenuButton {
-
+            VStack {
+                MenuSourceViewLink {
+                    MenuGroup(options: .displayInline, size: .prefersSmall) {
+                        options
                     } label: {
-                        Text("Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque faucibus ex sapien vitae pellentesque sem placerat.")
+                        Text("Options")
+                    }
+
+                    MenuGroup(options: .displayInline, size: .prefersMedium) {
+                        options
+                    } label: {
+                        Text("Options")
+                    }
+
+                    MenuGroup(options: .displayInline, size: .prefersLarge) {
+                        options
+                    } label: {
+                        Text("Options")
+                    }
+
+                    MenuGroup {
+                        MenuButton {
+
+                        } label: {
+                            Text("Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque faucibus ex sapien vitae pellentesque sem placerat.")
+                        }
+                    }
+
+                    MenuGroup {
+                        MenuButton {
+
+                        } label: {
+                            Text("Action")
+                        }
+                    } label: {
+                        Image(systemName: "character.text.justify")
+                        Text("More")
+                    }
+                } label: {
+                    Text("Menu")
+                }
+
+                if #available(iOS 16.0, *) {
+                    MenuSourceViewLink {
+                        MenuGroup {
+                            MenuButton {
+
+                            } label: {
+                                Text("Action")
+                            }
+                        } header: {
+                            HStack {
+                                Circle()
+                                    .fill(Color.blue)
+                                    .frame(width: 20, height: 20)
+
+                                Text("Header")
+                            }
+                        }
+                    } label: {
+                        Text("Header Menu")
                     }
                 }
 
-                MenuGroup {
-                    MenuButton {
+                if #available(iOS 26.0, *) {
+                    MenuSourceViewLink {
+                        MenuGroup {
+                            MenuButton {
 
+                            } label: {
+                                Text("Action")
+                            }
+                        } header: {
+                            HStack {
+                                Circle()
+                                    .fill(Color.blue)
+                                    .frame(width: 20, height: 20)
+
+                                Text("Header")
+                            }
+                        } footer: {
+                            MenuButton {
+
+                            } label: {
+                                Text("Footer Action")
+                            }
+                        }
                     } label: {
-                        Text("Action")
+                        Text("Header/Footer Menu")
                     }
-                } label: {
-                    Image(systemName: "character.text.justify")
-                    Text("More")
                 }
-            } label: {
-                Text("Menu")
             }
         }
     }

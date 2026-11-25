@@ -388,6 +388,51 @@ open class SheetPresentationController: UISheetPresentationController, PercentDr
 
     open override func containerViewWillLayoutSubviews() {
         super.containerViewWillLayoutSubviews()
+        #if XCODE_27
+        if #available(iOS 27.0, *), let containerView {
+            // For centering relative to the presenting view layout margins
+            let anchorView: UIView? = {
+                guard
+                    traitCollection.horizontalSizeClass == .regular,
+                    containerView.safeAreaInsets.left != containerView.safeAreaInsets.right
+                else {
+                    return nil
+                }
+                switch preferredPlacement {
+                case .automatic:
+                    if sourceView != nil {
+                        return nil
+                    }
+                case .center:
+                    break
+                case .leading, .trailing:
+                    return nil
+                @unknown default:
+                    return nil
+                }
+                var ancestorPresentationController = presentingViewController._presentationController
+                if let next = ancestorPresentationController {
+                    if next.presentationStyle == .fullScreen || next.presentationStyle == .overFullScreen {
+                        return next.presentedView
+                    }
+                    ancestorPresentationController = next.presentingViewController._presentationController
+                }
+                return nil
+            }()
+            var insets = UIEdgeInsets()
+            if let anchorView {
+                insets.left = anchorView.layoutMargins.left
+                insets.right = anchorView.layoutMargins.right
+            }
+            let oldValue = minimumInsets
+            if oldValue != insets {
+                UIView.performWithoutAnimation {
+                    minimumInsets = insets
+                }
+            }
+        }
+        #endif
+
         // Fix presentation animation
         if #available(iOS 26.0, *),
             transition == nil,

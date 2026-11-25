@@ -988,6 +988,7 @@ final class DestinationLinkDelegateProxy: NSObject,
     private var simultaneousPanGestures: [UIPanGestureRecognizer] = []
 
     private var isInterruptedInteractiveTransition = false
+    private var isPopDeferred = false
 
     private var feedbackGenerator: UIImpactFeedbackGenerator?
     private var isPopReady = false
@@ -1106,7 +1107,7 @@ final class DestinationLinkDelegateProxy: NSObject,
         }
 
         let velocity = gestureRecognizer.velocity(in: view)
-        if gestureRecognizer.state == .began {
+        if gestureRecognizer.state == .began || (gestureRecognizer.state == .changed && isPopDeferred) {
             var canBegin = abs(velocity.x) > abs(velocity.y)
             if canBegin {
                 if navigationController.view.effectiveUserInterfaceLayoutDirection == .rightToLeft {
@@ -1122,11 +1123,15 @@ final class DestinationLinkDelegateProxy: NSObject,
             if !canBegin {
                 panGestureDidEnd(gestureRecognizer, didCancel: true)
                 return
-            } else {
-                for gesture in simultaneousPanGestures {
-                    gesture.isEnabled = false
-                    gesture.isEnabled = true
-                }
+            }
+            if !isInterruptedInteractiveTransition, isPopDeferred, gestureRecognizer.translation(in: view) == .zero {
+                // Defer the pop until the gesture has moved
+                return
+            }
+            isPopDeferred = false
+            for gesture in simultaneousPanGestures {
+                gesture.isEnabled = false
+                gesture.isEnabled = true
             }
             if isInterruptedInteractiveTransition {
                 if let topViewController = navigationController.topViewController,
@@ -1351,6 +1356,7 @@ final class DestinationLinkDelegateProxy: NSObject,
             gestureRecognizer.isEnabled = true
         }
         isInterruptedInteractiveTransition = false
+        isPopDeferred = false
         isPopReady = false
         feedbackGenerator = nil
         simultaneousPanGestures = []
@@ -1550,7 +1556,7 @@ final class DestinationLinkDelegateProxy: NSObject,
             if let interactivePresentationPanGestureRecognizer = otherGestureRecognizer as? InteractivePresentationPanGestureRecognizer, interactivePresentationPanGestureRecognizer.edges.contains(.leading) {
                 return false
             }
-            if let panGesture = otherGestureRecognizer as? UIPanGestureRecognizer, !panGesture.isSimultaneousWithTransition {
+            if let panGesture = otherGestureRecognizer as? UIPanGestureRecognizer, panGesture.isSimultaneousWithTransition {
                 simultaneousPanGestures.append(panGesture)
                 return true
             }
@@ -1580,13 +1586,31 @@ final class DestinationLinkDelegateProxy: NSObject,
         _ gestureRecognizer: UIGestureRecognizer,
         shouldRequireFailureOf otherGestureRecognizer: UIGestureRecognizer
     ) -> Bool {
+        // Return true means gestureRecognizer will fail if otherGestureRecognizer succeeds
         if gestureRecognizer == interactivePopEdgeGestureRecognizer {
+            if otherGestureRecognizer.isZoomDismissEdgeGesture {
+                return true
+            }
             return false
         } else if gestureRecognizer == interactivePopPanGestureRecognizer {
             if otherGestureRecognizer is UIScreenEdgePanGestureRecognizer || otherGestureRecognizer is UILongPressGestureRecognizer {
                 return true
             }
-            if otherGestureRecognizer.isSwiftUIGestureRecognizer, otherGestureRecognizer.state != .began {
+            // Pinch is excluded since it stays .possible with a single touch, which would block the pop
+            if otherGestureRecognizer.isZoomDismissPanGesture || otherGestureRecognizer.isZoomDismissEdgeGesture {
+                return true
+            }
+            if otherGestureRecognizer.isSwiftUIGestureRecognizer {
+                if otherGestureRecognizer.state != .began, !otherGestureRecognizer.isSwiftSimultaneousUIResponderGestureRecognizer {
+                    return false
+                }
+                return true
+            }
+            if otherGestureRecognizer.isFlexInteractionGesture || otherGestureRecognizer.view is UIControl {
+                isPopDeferred = true
+                return false
+            }
+            if otherGestureRecognizer.isSystemGateGesture {
                 return true
             }
             if let panGesture = otherGestureRecognizer as? UIPanGestureRecognizer,
@@ -1620,6 +1644,7 @@ final class DestinationLinkDelegateProxy: NSObject,
         _ gestureRecognizer: UIGestureRecognizer,
         shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer
     ) -> Bool {
+        // Return true means otherGestureRecognizer will fail if gestureRecognizer succeeds
         if gestureRecognizer == interactivePopEdgeGestureRecognizer {
             if otherGestureRecognizer == navigationController?.interactivePopGestureRecognizer {
                 return true
@@ -1629,11 +1654,19 @@ final class DestinationLinkDelegateProxy: NSObject,
                 return true
             }
             #endif
-            if otherGestureRecognizer.isZoomDismissGesture || otherGestureRecognizer is UIPanGestureRecognizer {
+            if otherGestureRecognizer.isFlexInteractionGesture || otherGestureRecognizer.isSystemGateGesture || otherGestureRecognizer.isZoomDismissGesture {
+                return false
+            }
+            if otherGestureRecognizer is UIPanGestureRecognizer {
                 return true
             }
             return false
         } else if gestureRecognizer == interactivePopPanGestureRecognizer {
+            #if XCODE_26
+            if #available(iOS 26.0, *), otherGestureRecognizer == navigationController?.interactiveContentPopGestureRecognizer {
+                return true
+            }
+            #endif
             return false
         } else {
             if gestureRecognizer == navigationController?.interactivePopGestureRecognizer {

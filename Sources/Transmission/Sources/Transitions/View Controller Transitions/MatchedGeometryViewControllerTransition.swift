@@ -62,6 +62,7 @@ public struct MatchedGeometryViewControllerTransitionAnimator: ViewControllerTra
                 let portalView = PortalView(sourceView: presentedView)
                 portalView?.hidesSourceView = true
                 portalView?.matchesTransform = true
+                portalView?.clipsToBounds = true
                 return portalView
             }
             return nil

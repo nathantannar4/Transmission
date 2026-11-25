@@ -33,9 +33,17 @@ extension UIScrollView {
     }
 
     // _UIQueuingScrollView
-    static let UIQueuingScrollView: AnyClass? = NSClassFromBase64EncodedString("X1VJUXVldWluZ1Njcm9sbFZpZXc=")
+    private static let UIQueuingScrollView: AnyClass? = NSClassFromBase64EncodedString("X1VJUXVldWluZ1Njcm9sbFZpZXc=")
     var isQueuingScrollView: Bool {
         guard let aClass = Self.UIQueuingScrollView else { return false }
+        return isKind(of: aClass)
+    }
+
+    private static let WKScrollView: AnyClass? = NSClassFromString("WKScrollView")
+    var isWebKitScrollView: Bool {
+        guard let aClass = Self.WKScrollView else {
+            return false
+        }
         return isKind(of: aClass)
     }
 }

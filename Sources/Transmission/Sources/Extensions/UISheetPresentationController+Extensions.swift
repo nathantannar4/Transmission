@@ -149,6 +149,14 @@ extension UISheetPresentationController.Detent {
 @available(iOS 15.0, *)
 extension UISheetPresentationController {
 
+    var minimumDetentValue: CGFloat {
+        if #available(iOS 26.0, *) {
+            // 150 is the minimum before safe area becomes inconsistent
+            return 150
+        }
+        return 0
+    }
+
     var maximumDetentValue: CGFloat? {
         guard let containerView else { return nil }
         let maximumDetentValue = containerView.frame.height - containerView.safeAreaInsets.top - containerView.safeAreaInsets.bottom
@@ -267,6 +275,30 @@ extension UISheetPresentationController {
             return nil
         }
         return dropShadowView
+    }
+
+    @available(iOS 27.0, *)
+    var minimumInsets: UIEdgeInsets {
+        get {
+            guard
+                // minimumInsets
+                let key = NSStringFromBase64EncodedString("bWluaW11bUluc2V0cw=="),
+                responds(to: NSSelectorFromString("_" + key)),
+                let value = value(forKey: key) as? UIEdgeInsets
+            else {
+                return .zero
+            }
+            return value
+        }
+        set {
+            // minimumInsets
+            let key = NSStringFromBase64EncodedString("bWluaW11bUluc2V0cw==")
+            // _setMinimumInsets:
+            let aSelector = NSSelectorFromBase64EncodedString("X3NldE1pbmltdW1JbnNldHM6")
+            if let key, let aSelector, responds(to: aSelector) {
+                setValue(newValue, forKey: key)
+            }
+        }
     }
 
     @available(iOS 26.0, *)
