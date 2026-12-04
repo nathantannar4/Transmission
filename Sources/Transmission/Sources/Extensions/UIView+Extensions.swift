@@ -169,14 +169,7 @@ extension UIView {
 
     @objc
     private func swizzled_action(for layer: CALayer, forKey event: String) -> CAAction? {
-        if isSwiftUIPlatformViewHost,
-            responds(to: NSSelectorFromString("hostedView")),
-            let hostedView = value(forKey: "hostedView") as? UIView
-        {
-            if let action = hostedView.action(for: hostedView.layer, forKey: event), action is NSNull {
-                return NSNull()
-            }
-        } else if isInitialFrameAnimationAction(for: layer, forKey: event) {
+        if isInitialFrameAnimationAction(for: layer, forKey: event) {
             return NSNull()
         }
         let action = swizzled_action(for: layer, forKey: event)

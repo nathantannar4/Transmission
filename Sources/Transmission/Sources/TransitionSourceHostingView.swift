@@ -102,6 +102,11 @@ open class TransitionSourceView<Content: View>: UIView {
         return super.hitTest(point, with: event)
     }
 
+    open override func didMoveToWindow() {
+        super.didMoveToWindow()
+        delegate?.transitionSourceViewDidMoveToWindow(self)
+    }
+
     open override func didMoveToSuperview() {
         super.didMoveToSuperview()
         if hostStorage != nil, let superview, superview.isSwiftUIPlatformViewHost {
@@ -109,16 +114,9 @@ open class TransitionSourceView<Content: View>: UIView {
         }
     }
 
-    open override func didMoveToWindow() {
-        super.didMoveToWindow()
-        delegate?.transitionSourceViewDidMoveToWindow(self)
-    }
-
     open override func action(for layer: CALayer, forKey event: String) -> CAAction? {
-        if let hostingView = hostStorage?.hostingView, isInitialFrameAnimationAction(for: layer, forKey: event) {
-            if let action = hostingView.action(for: hostingView.layer, forKey: event), action is NSNull {
-                return NSNull()
-            }
+        if isInitialFrameAnimationAction(for: layer, forKey: event) {
+            return NSNull()
         }
         let action = super.action(for: layer, forKey: event)
         return action

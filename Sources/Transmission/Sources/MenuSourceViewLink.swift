@@ -381,13 +381,6 @@ private class MenuLinkSourceView<
         }
     }
 
-    open override func didMoveToSuperview() {
-        super.didMoveToSuperview()
-        if let superview, superview.isSwiftUIPlatformViewHost {
-            superview.disableInitialImplicitFrameAnimations()
-        }
-    }
-
     func onUpdate(
         content: Content,
         context: MenuSourceViewBody<Menu, Content>.Context,
@@ -433,6 +426,21 @@ private class MenuLinkSourceView<
 
     override func menuAttachmentPoint(for configuration: UIContextMenuConfiguration) -> CGPoint {
         return CGPoint(x: bounds.midX, y: bounds.midY)
+    }
+
+    open override func didMoveToSuperview() {
+        super.didMoveToSuperview()
+        if let superview, superview.isSwiftUIPlatformViewHost {
+            superview.disableInitialImplicitFrameAnimations()
+        }
+    }
+
+    open override func action(for layer: CALayer, forKey event: String) -> CAAction? {
+        if isInitialFrameAnimationAction(for: layer, forKey: event) {
+            return NSNull()
+        }
+        let action = super.action(for: layer, forKey: event)
+        return action
     }
 
     // MARK: - UIContextMenuInteractionDelegate

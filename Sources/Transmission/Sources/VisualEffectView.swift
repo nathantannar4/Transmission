@@ -636,6 +636,21 @@ private class VisualEffectHostingView<
             cornerRadius?.setCornerRadius(to: self, prefersMasksToBounds: visualEffect != nil || backgroundColor != nil)
         }
     }
+
+    open override func didMoveToSuperview() {
+        super.didMoveToSuperview()
+        if let superview, superview.isSwiftUIPlatformViewHost {
+            superview.disableInitialImplicitFrameAnimations()
+        }
+    }
+
+    open override func action(for layer: CALayer, forKey event: String) -> CAAction? {
+        if isInitialFrameAnimationAction(for: layer, forKey: event) {
+            return NSNull()
+        }
+        let action = super.action(for: layer, forKey: event)
+        return action
+    }
 }
 
 #if XCODE_26
