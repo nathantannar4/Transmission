@@ -20,6 +20,25 @@ open class NavigationControllerTransition: ViewControllerTransition {
         )
     }
 
+    // UIKit keeps the navigation bar interactive during a push or pop only when the running animator
+    // is preemptable (the private `UIViewControllerPreemptableAnimatedTransitioning`); otherwise back
+    // taps are dropped until it ends. Preempting jumps it to its end state so the next push or pop
+    // starts from a settled stack.
+    @objc(shouldPreemptWithContext:)
+    func shouldPreempt(context: UIViewControllerContextTransitioning) -> Bool {
+        // A gesture still driving the transition owns it
+        isInterruptible && !context.isInteractive
+    }
+
+    @objc(preemptWithContext:)
+    func preempt(context: UIViewControllerContextTransitioning) -> Any? {
+        complete(!context.transitionWasCancelled)
+        return nil
+    }
+
+    @objc(willBeginAfterPreemptionWithContext:data:)
+    func willBeginAfterPreemption(context: UIViewControllerContextTransitioning, data: Any?) {}
+
     open override func _configureTransitionAnimator(
         using transitionContext: UIViewControllerContextTransitioning,
         animator: UIViewPropertyAnimator
