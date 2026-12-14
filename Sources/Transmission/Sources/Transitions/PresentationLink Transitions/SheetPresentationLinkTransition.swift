@@ -463,7 +463,10 @@ public struct SheetPresentationLinkTransition {
                 guard let constant else { return .large() }
                 // _detentWithIdentifier:constant:
                 let aSelector = NSSelectorFromBase64EncodedString("X2RldGVudFdpdGhJZGVudGlmaWVyOmNvbnN0YW50Og==")
-                guard UISheetPresentationController.Detent.responds(to: aSelector) else {
+                guard
+                    let aSelector,
+                    let method = class_getClassMethod(UISheetPresentationController.Detent.self, aSelector)
+                else {
                     if #available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *) {
                         return .custom(identifier: identifier.toUIKit()) { context in
                             return constant
@@ -471,10 +474,18 @@ public struct SheetPresentationLinkTransition {
                     }
                     return .large()
                 }
-                let result = UISheetPresentationController.Detent.perform(
+                // The `constant` argument is a scalar `double`; passing it through `perform`
+                // would box it as an object and the callee would read an undefined register.
+                typealias DetentWithIdentifierConstant = @convention(c) (AnyClass, Selector, NSString, CGFloat) -> Unmanaged<AnyObject>?
+                let detentWithIdentifierConstant = unsafeBitCast(
+                    method_getImplementation(method),
+                    to: DetentWithIdentifierConstant.self
+                )
+                let result = detentWithIdentifierConstant(
+                    UISheetPresentationController.Detent.self,
                     aSelector,
-                    with: identifier.rawValue,
-                    with: constant
+                    identifier.rawValue as NSString,
+                    constant
                 )
                 guard let detent = result?.takeUnretainedValue() as? UISheetPresentationController.Detent else {
                     return .large()

@@ -48,8 +48,25 @@ open class PresentationController: DelegatedPresentationController, PercentDrive
     }
 
     public var shouldIgnoreContainerViewTouches: Bool {
-        get { containerView?.value(forKey: "ignoreDirectTouchEvents") as? Bool ?? false }
-        set { containerView?.setValue(newValue, forKey: "ignoreDirectTouchEvents") }
+        // Unguarded KVC throws `NSUndefinedKeyException` if UIKit removes the private property
+        get {
+            guard
+                let containerView,
+                containerView.responds(to: NSSelectorFromString("ignoreDirectTouchEvents"))
+            else {
+                return false
+            }
+            return containerView.value(forKey: "ignoreDirectTouchEvents") as? Bool ?? false
+        }
+        set {
+            guard
+                let containerView,
+                containerView.responds(to: NSSelectorFromString("setIgnoreDirectTouchEvents:"))
+            else {
+                return
+            }
+            containerView.setValue(newValue, forKey: "ignoreDirectTouchEvents")
+        }
     }
 
     public var presentedViewShadow: ShadowOptions = .clear {

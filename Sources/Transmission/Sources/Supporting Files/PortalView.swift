@@ -131,8 +131,16 @@ open class PortalView: UIView {
         set {
             // setAllowsHitTesting:
             let aSelector = NSSelectorFromBase64EncodedString("c2V0QWxsb3dzSGl0VGVzdGluZzo=")
-            guard portalView.responds(to: aSelector) else { return }
-            portalView.perform(aSelector, with: newValue)
+            guard
+                let aSelector,
+                portalView.responds(to: aSelector),
+                let imp = portalView.method(for: aSelector)
+            else { return }
+            // The setter takes a scalar `BOOL`; passing a Swift `Bool` through `perform`
+            // would box it as an object pointer.
+            typealias SetAllowsHitTesting = @convention(c) (AnyObject, Selector, ObjCBool) -> Void
+            let setAllowsHitTesting = unsafeBitCast(imp, to: SetAllowsHitTesting.self)
+            setAllowsHitTesting(portalView, aSelector, ObjCBool(newValue))
         }
     }
 
@@ -168,10 +176,11 @@ open class PortalView: UIView {
             return nil
         }
         let allocSelector = NSSelectorFromString("alloc")
+        // `alloc` returns +1, which `init` consumes; `init` returns a +1 reference
         let instance = portalViewClass.perform(allocSelector).takeUnretainedValue()
         guard
             instance.responds(to: initSelector),
-            let portalView = instance.perform(initSelector, with: sourceView).takeUnretainedValue() as? UIView
+            let portalView = instance.perform(initSelector, with: sourceView)?.takeRetainedValue() as? UIView
         else {
             return nil
         }

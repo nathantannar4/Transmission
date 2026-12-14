@@ -33,10 +33,11 @@ open class LiquidLensView: UIView {
             return nil
         }
         let allocSelector = NSSelectorFromString("alloc")
+        // `alloc` returns +1, which `init` consumes; `init` returns a +1 reference
         let instance = liquidLensViewClass.perform(allocSelector).takeUnretainedValue()
         guard
             instance.responds(to: initSelector),
-            let liquidLensView = instance.perform(initSelector, with: contentView).takeUnretainedValue() as? UIView
+            let liquidLensView = instance.perform(initSelector, with: contentView)?.takeRetainedValue() as? UIView
         else {
             return nil
         }

@@ -128,9 +128,13 @@ extension UIView {
                 !hasRemovedRetargetableAnimations,
                 // _removeAllRetargetableAnimations:
                 let aSelector = NSSelectorFromBase64EncodedString("X3JlbW92ZUFsbFJldGFyZ2V0YWJsZUFuaW1hdGlvbnM6"),
-                responds(to: aSelector)
+                responds(to: aSelector),
+                let imp = method(for: aSelector)
             {
-                perform(aSelector, with: true)
+                // The argument is a scalar `BOOL`; passing `true` through `perform`
+                // would box it as an object pointer.
+                typealias RemoveAllRetargetableAnimations = @convention(c) (AnyObject, Selector, ObjCBool) -> Void
+                unsafeBitCast(imp, to: RemoveAllRetargetableAnimations.self)(self, aSelector, true)
                 layer.sublayerTransform = CATransform3DIdentity
                 hasRemovedRetargetableAnimations = true
             }
@@ -202,6 +206,8 @@ extension UIView {
         guard
             // _isInRetargetableAnimationBlock
             let aSelector = NSStringFromBase64EncodedString("X2lzSW5SZXRhcmdldGFibGVBbmltYXRpb25CbG9jaw=="),
+            // Unguarded KVC throws `NSUndefinedKeyException` if the key is removed
+            responds(to: NSSelectorFromString(aSelector)),
             let value = value(forKey: aSelector) as? Bool
         else {
             return false
