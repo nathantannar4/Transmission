@@ -1334,9 +1334,7 @@ final class PresentationLinkCoordinatorAdapter<
                     presentedViewController: presented,
                     presenting: presenting
                 )
-                presentationController.detents = options.detents.map {
-                    $0.toUIKit(in: presentationController)
-                }
+                presentationController.detents = options.detents.toUIKit(in: presentationController)
                 presentationController.selectedDetentIdentifier = (options.selected?.wrappedValue ?? options.detents.first?.identifier)?.toUIKit()
                 presentationController.largestUndimmedDetentIdentifier = options.largestUndimmedDetentIdentifier?.toUIKit()
                 presentationController.prefersGrabberVisible = options.prefersGrabberVisible
@@ -1528,9 +1526,7 @@ final class PresentationLinkCoordinatorAdapter<
                         options: transition.options
                     )
                 } else {
-                    sheetPresentationController.detents = options.detents.map {
-                        $0.toUIKit(in: sheetPresentationController)
-                    }
+                    sheetPresentationController.detents = options.detents.toUIKit(in: sheetPresentationController)
                     withCATransaction { [weak sheetPresentationController] in
                         guard let sheetPresentationController else { return }
                         options.detentDidChange(

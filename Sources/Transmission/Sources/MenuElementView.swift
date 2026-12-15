@@ -188,7 +188,14 @@ extension UIMenuElement {
             else {
                 return
             }
-            perform(aSelector, with: newValue)
+            // A Swift closure passed through `perform` is boxed, not bridged to a block,
+            // so it must be converted to an Objective-C block explicitly.
+            if let newValue {
+                let handler: @convention(block) () -> Void = newValue
+                perform(aSelector, with: handler)
+            } else {
+                perform(aSelector, with: nil)
+            }
         }
     }
 

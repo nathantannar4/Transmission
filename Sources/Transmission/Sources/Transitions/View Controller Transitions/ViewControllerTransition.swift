@@ -125,12 +125,26 @@ open class ViewControllerTransition: UIPercentDrivenInteractiveTransition, UIVie
 
     open func complete() {
         guard let animator else { return }
+        // UIKit throws if a non-interruptible animator is paused or stopped,
+        // so let it run to its natural end instead.
+        guard animator.isInterruptible else {
+            if animator.state == .inactive {
+                animator.startAnimation()
+            }
+            return
+        }
         animator.pauseAnimation()
         animator.continueAnimation(withTimingParameters: timingCurve, durationFactor: 1 - animator.fractionComplete)
     }
 
     open func complete(_ didComplete: Bool) {
         guard let animator else { return }
+        // UIKit throws if a non-interruptible animator is paused or stopped. It can only
+        // be made interruptible while inactive; once running it must finish on its own.
+        if !animator.isInterruptible {
+            guard animator.state == .inactive else { return }
+            animator.isInterruptible = true
+        }
         // `finishAnimation` requires a stopped animator, and `stopAnimation` is a no-op when inactive
         if animator.state == .inactive {
             animator.pauseAnimation()

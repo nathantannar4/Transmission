@@ -193,10 +193,11 @@ public func UINavigationBarPalette(contentView: UIView) -> _UINavigationBarPalet
         class_addProtocol(paletteViewClass, _UINavigationBarPalette.self)
     }
     let allocSelector = NSSelectorFromString("alloc")
+    // `alloc` returns +1, which `init` consumes; `init` returns a +1 reference
     let instance = paletteViewClass.perform(allocSelector).takeUnretainedValue()
     guard
         instance.responds(to: initSelector),
-        let paletteView = instance.perform(initSelector, with: contentView).takeUnretainedValue() as? _UINavigationBarPalette
+        let paletteView = instance.perform(initSelector, with: contentView)?.takeRetainedValue() as? _UINavigationBarPalette
     else {
         return nil
     }

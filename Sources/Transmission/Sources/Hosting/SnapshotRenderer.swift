@@ -116,10 +116,21 @@ public final class SnapshotRenderer<Content: View>: ObservableObject {
 
     public var cgImage: CGImage? {
         render { size, callback in
+            let width = (size.width * scale).rounded()
+            let height = (size.height * scale).rounded()
+            // `Int(_:)` traps on infinite, NaN, or out-of-range values, e.g. an unbounded proposed size
+            let maxDimension = CGFloat(Int32.max)
+            guard
+                width.isFinite, height.isFinite,
+                width > 0, height > 0,
+                width <= maxDimension, height <= maxDimension
+            else {
+                return nil
+            }
             let context = CGContext(
                 data: nil,
-                width: Int((size.width * scale).rounded()),
-                height: Int((size.height * scale).rounded()),
+                width: Int(width),
+                height: Int(height),
                 bitsPerComponent: 8,
                 bytesPerRow: 0, // Calculated automatically
                 space: colorSpace.toCoreGraphics(),

@@ -965,7 +965,10 @@ extension UIMenu {
                 // headerViewProvider
                 let aSelector = NSStringFromBase64EncodedString("aGVhZGVyVmlld1Byb3ZpZGVy"),
                 responds(to: NSSelectorFromString(aSelector)),
-                let value = value(forKey: aSelector)
+                // Bridge to a single object reference; `Any` is larger than a block pointer
+                // and `unsafeBitCast` traps on the size mismatch.
+                let value = value(forKey: aSelector) as AnyObject?,
+                !(value is NSNull)
             else {
                 return nil
             }

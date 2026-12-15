@@ -847,12 +847,17 @@ extension UIContextMenuInteraction {
         guard
             let aSelector,
             responds(to: aSelector),
-            let view
+            let view,
+            let method = class_getInstanceMethod(type(of: self), aSelector)
         else {
             return
         }
         let point = CGPoint(x: view.bounds.midX, y: view.bounds.midY)
-        perform(aSelector, with: NSValue(cgPoint: point))
+        // The selector takes a `CGPoint` by value; passing an `NSValue` via `perform`
+        // would leave the argument registers undefined.
+        typealias PresentMenuAtLocation = @convention(c) (AnyObject, Selector, CGPoint) -> Void
+        let presentMenu = unsafeBitCast(method_getImplementation(method), to: PresentMenuAtLocation.self)
+        presentMenu(self, aSelector, point)
     }
 }
 

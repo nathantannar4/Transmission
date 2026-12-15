@@ -814,6 +814,20 @@ open class SheetPresentationController: UISheetPresentationController, PercentDr
 #endif
 
 @available(iOS 15.0, *)
+extension Array where Element == SheetPresentationLinkTransition.Detent {
+
+    /// Converts to UIKit detents, substituting `.large()` when empty since
+    /// UIKit throws if a sheet's `detents` is set to an empty array.
+    @MainActor
+    func toUIKit(
+        in presentationController: UISheetPresentationController
+    ) -> [UISheetPresentationController.Detent] {
+        guard !isEmpty else { return [.large()] }
+        return map { $0.toUIKit(in: presentationController) }
+    }
+}
+
+@available(iOS 15.0, *)
 extension SheetPresentationLinkTransition.Options {
 
     @MainActor @preconcurrency
@@ -899,7 +913,7 @@ extension SheetPresentationLinkTransition.Options {
                 let selected = newValue.selected?.wrappedValue
                 presentationController.detent = detents.first(where: { $0.identifier == selected }) ?? detents.first ?? .large
                 #else
-                presentationController.detents = detents.map { $0.toUIKit(in: presentationController) }
+                presentationController.detents = detents.toUIKit(in: presentationController)
                 presentationController.largestUndimmedDetentIdentifier = newValue.largestUndimmedDetentIdentifier?.toUIKit()
                 if let selected = newValue.selected {
                     presentationController.selectedDetentIdentifier = selected.wrappedValue?.toUIKit()
